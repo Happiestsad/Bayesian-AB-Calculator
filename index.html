@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bayesian A/B Calculator — Sequential Testing &amp; Bandits</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark">P(B&gt;A)</div>
+        <div>
+          <h1>Bayesian A/B Workbench</h1>
+          <p>Pure Math Engines • Sample Size • Anti-Peeking Sequential • Multi-Armed Bandits</p>
+        </div>
+      </div>
+      <nav class="nav-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="ab-tab" role="tab" aria-selected="true">Bayesian A/B Test</button>
+        <button class="tab-btn" data-tab="sample-tab" role="tab" aria-selected="false">Sample Size</button>
+        <button class="tab-btn" data-tab="seq-tab" role="tab" aria-selected="false">Sequential Testing</button>
+        <button class="tab-btn" data-tab="bandit-tab" role="tab" aria-selected="false">Multi-Armed Bandit</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ================= TAB 1: BAYESIAN A/B TEST ================= -->
+    <section id="ab-tab" class="tab-panel active">
+      <h2 class="section-heading">Bayesian A/B Hypothesis Calculator</h2>
+      <p class="section-sub">Exact 1D Gauss-Legendre numerical integration over Beta-Binomial &amp; Student-t posteriors, Expected Loss, ROPE, and Bayes Factor.</p>
+
+      <div class="workspace-grid">
+        <aside class="card">
+          <div class="card-title">Experiment Data &amp; Priors</div>
+
+          <div class="segmented" id="ab-mode-switch">
+            <button class="seg-btn active" data-mode="conversion">Conversion Rate</button>
+            <button class="seg-btn" data-mode="continuous">Continuous / Revenue</button>
+          </div>
+
+          <div class="preset-row" id="ab-presets">
+            <button class="pill-btn" data-preset="lift">Clear Lift</button>
+            <button class="pill-btn" data-preset="close">Close / Early</button>
+            <button class="pill-btn" data-preset="rope">Equivalence</button>
+            <button class="pill-btn" data-preset="rev">Revenue AOV</button>
+          </div>
+
+          <div id="ab-error" class="error-msg"></div>
+
+          <!-- Conversion inputs -->
+          <div id="ab-conv-inputs">
+            <div class="variant-box a">
+              <div class="variant-header">
+                <span>Variant A (Control)</span>
+                <span class="rate-badge" id="badge-rate-a">4.80%</span>
+              </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label>Visitors (nA)</label>
+                  <input type="number" id="ab-na" value="5000" min="1" step="1" />
+                </div>
+                <div class="form-group">
+                  <label>Conversions (cA)</label>
+                  <input type="number" id="ab-ca" value="240" min="0" step="1" />
+                </div>
+              </div>
+            </div>
+
+            <div class="variant-box b">
+              <div class="variant-header">
+                <span>Variant B (Treatment)</span>
+                <span class="rate-badge" id="badge-rate-b">5.70%</span>
+              </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label>Visitors (nB)</label>
+                  <input type="number" id="ab-nb" value="5000" min="1" step="1" />
+                </div>
+                <div class="form-group">
+                  <label>Conversions (cB)</label>
+                  <input type="number" id="ab-cb" value="285" min="0" step="1" />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Beta Prior Preset</label>
+              <select id="ab-prior-preset">
+                <option value="uniform">Uniform Beta(1, 1)</option>
+                <option value="jeffreys">Jeffreys Beta(0.5, 0.5)</option>
+                <option value="weak5">Weakly Informative (~5% rate, n=20)</option>
+                <option value="custom">Custom Beta(alpha0, beta0)</option>
+              </select>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>Prior alpha0</label>
+                <input type="number" id="ab-prior-a" value="1" min="0.01" step="0.5" />
+              </div>
+              <div class="form-group">
+                <label>Prior beta0</label>
+                <input type="number" id="ab-prior-b" value="1" min="0.01" step="0.5" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Continuous inputs -->
+          <div id="ab-cont-inputs" style="display:none;">
+            <div class="variant-box a">
+              <div class="variant-header"><span>Variant A (Control)</span></div>
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label>nA</label>
+                  <input type="number" id="ab-cont-na" value="1200" min="2" step="1" />
+                </div>
+                <div class="form-group">
+                  <label>Mean A</label>
+                  <input type="number" id="ab-cont-ma" value="48.50" step="0.1" />
+                </div>
+                <div class="form-group">
+                  <label>SD A</label>
+                  <input type="number" id="ab-cont-sda" value="18.2" min="0.001" step="0.1" />
+                </div>
+              </div>
+            </div>
+
+            <div class="variant-box b">
+              <div class="variant-header"><span>Variant B (Treatment)</span></div>
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label>nB</label>
+                  <input type="number" id="ab-cont-nb" value="1200" min="2" step="1" />
+                </div>
+                <div class="form-group">
+                  <label>Mean B</label>
+                  <input type="number" id="ab-cont-mb" value="51.10" step="0.1" />
+                </div>
+                <div class="form-group">
+                  <label>SD B</label>
+                  <input type="number" id="ab-cont-sdb" value="19.0" min="0.001" step="0.1" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>Credible %</label>
+              <select id="ab-ci-level">
+                <option value="0.90">90%</option>
+                <option value="0.95" selected>95%</option>
+                <option value="0.99">99%</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label id="lbl-rope">ROPE (+/- pp)</label>
+              <input type="number" id="ab-rope" value="0.3" min="0" step="0.05" />
+            </div>
+            <div class="form-group">
+              <label id="lbl-loss">Loss Thresh (pp)</label>
+              <input type="number" id="ab-loss-thresh" value="0.1" min="0" step="0.01" />
+            </div>
+          </div>
+        </aside>
+
+        <div>
+          <div id="ab-verdict-banner" class="verdict-banner neutral">
+            <div>
+              <div class="verdict-title" id="ab-verdict-title">—</div>
+              <div class="verdict-desc" id="ab-verdict-desc">—</div>
+            </div>
+            <div class="rate-badge" id="ab-bf-badge">BF10: —</div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">P(B beats A)</div>
+              <div class="kpi-value" id="kpi-prob-b">—</div>
+              <div class="kpi-sub" id="kpi-prob-a">P(A &gt; B): —</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Expected Loss (Choose B)</div>
+              <div class="kpi-value" id="kpi-loss-b">—</div>
+              <div class="kpi-sub" id="kpi-loss-a">Loss(Choose A): —</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Absolute Difference (B - A)</div>
+              <div class="kpi-value" id="kpi-diff-mean">—</div>
+              <div class="kpi-sub" id="kpi-diff-ci">95% CrI: —</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Relative Lift</div>
+              <div class="kpi-value" id="kpi-rel-lift">—</div>
+              <div class="kpi-sub" id="kpi-rel-ci">95% CrI: —</div>
+            </div>
+          </div>
+
+          <div class="charts-grid-2">
+            <div class="card">
+              <div class="card-title">Posterior Distributions (with Credible Intervals)</div>
+              <div class="chart-wrap"><canvas id="chart-ab-post"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-title">Posterior Difference (B - A) &amp; ROPE</div>
+              <div class="chart-wrap"><canvas id="chart-ab-diff"></canvas></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Posterior Summary &amp; ROPE Decomposition</div>
+            <div class="rope-bar">
+              <div class="rope-seg-a" id="rope-bar-a" style="width:10%"></div>
+              <div class="rope-seg-eq" id="rope-bar-eq" style="width:20%"></div>
+              <div class="rope-seg-b" id="rope-bar-b" style="width:70%"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:14px;">
+              <span id="rope-lbl-a">A better: —</span>
+              <span id="rope-lbl-eq">Equivalent (ROPE): —</span>
+              <span id="rope-lbl-b">B better: —</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Variant</th>
+                    <th class="num">Observed</th>
+                    <th class="num">Posterior Mean</th>
+                    <th class="num">Posterior SD</th>
+                    <th class="num">Credible Interval</th>
+                    <th class="num">Expected Loss</th>
+                  </tr>
+                </thead>
+                <tbody id="ab-summary-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <details class="formula-details">
+            <summary>Exact Pure Math Formulas (Beta-Binomial &amp; Student-t)</summary>
+            <div class="formula-grid">
+              <div class="formula-box">
+                <strong>Conjugate Beta Posterior</strong>
+                <code>p_k ~ Beta(alpha_0 + c_k, beta_0 + n_k - c_k)</code>
+              </div>
+              <div class="formula-box">
+                <strong>Exact Chance to Beat All</strong>
+                <code>P(p_B &gt; p_A) = int_0^1 f_B(x) * I_x(a_A, b_A) dx</code>
+              </div>
+              <div class="formula-box">
+                <strong>Exact Expected Loss (Risk)</strong>
+                <code>L(B) = int_0^1 f_B(x)[mu_A(1 - I_x(a_A+1,b_A)) - x(1 - I_x(a_A,b_A))] dx</code>
+              </div>
+              <div class="formula-box">
+                <strong>Closed-Form Bayes Factor</strong>
+                <code>BF_10 = B(a_A,b_A)B(a_B,b_B) / [B(a_0,b_0)B(a_0+c_A+c_B, b_0+f_A+f_B)]</code>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: SAMPLE SIZE ESTIMATION ================= -->
+    <section id="sample-tab" class="tab-panel">
+      <h2 class="section-heading">Sample Size &amp; Assurance Estimation</h2>
+      <p class="section-sub">Compare Bayesian Assurance, Expected Loss stopping target, Credible Interval Precision, and Frequentist Power.</p>
+
+      <div class="workspace-grid">
+        <aside class="card">
+          <div class="card-title">Design Parameters</div>
+          <div id="ss-error" class="error-msg"></div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Baseline Rate (%)</label>
+              <input type="number" id="ss-baseline" value="5.0" min="0.1" max="99" step="0.1" />
+            </div>
+            <div class="form-group">
+              <label>Allocation Ratio (B/A)</label>
+              <input type="number" id="ss-ratio" value="1.0" min="0.1" max="10" step="0.1" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>MDE Type</label>
+              <select id="ss-mde-type">
+                <option value="relative" selected>Relative Lift (%)</option>
+                <option value="absolute">Absolute Diff (pp)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>MDE Value</label>
+              <input type="number" id="ss-mde-val" value="15" min="0.1" step="0.5" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Bayes Prob Threshold (%)</label>
+              <input type="number" id="ss-prob-thresh" value="95" min="50" max="99.9" step="1" />
+            </div>
+            <div class="form-group">
+              <label>Bayes Assurance (%)</label>
+              <input type="number" id="ss-assurance" value="80" min="50" max="99" step="1" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Freq. Alpha (%)</label>
+              <input type="number" id="ss-alpha" value="5" min="0.1" max="20" step="0.5" />
+            </div>
+            <div class="form-group">
+              <label>Freq. Power (%)</label>
+              <input type="number" id="ss-power" value="80" min="50" max="99" step="1" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Target Loss (pp)</label>
+              <input type="number" id="ss-loss-target" value="0.05" min="0.001" step="0.01" />
+            </div>
+            <div class="form-group">
+              <label>CrI Width Target (pp)</label>
+              <input type="number" id="ss-prec-width" value="1.0" min="0.05" step="0.1" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Daily Visitors</label>
+              <input type="number" id="ss-daily" value="2500" min="1" step="100" />
+            </div>
+            <div class="form-group">
+              <label>Traffic Share (%)</label>
+              <input type="number" id="ss-share" value="100" min="1" max="100" step="5" />
+            </div>
+          </div>
+        </aside>
+
+        <div>
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Bayesian Assurance Total N</div>
+              <div class="kpi-value" id="kpi-ss-bayes">—</div>
+              <div class="kpi-sub" id="kpi-ss-bayes-sub">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Frequentist Power Total N</div>
+              <div class="kpi-value" id="kpi-ss-freq">—</div>
+              <div class="kpi-sub" id="kpi-ss-freq-sub">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Expected Loss Criterion N</div>
+              <div class="kpi-value" id="kpi-ss-loss">—</div>
+              <div class="kpi-sub" id="kpi-ss-loss-sub">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">CrI Precision Target N</div>
+              <div class="kpi-value" id="kpi-ss-prec">—</div>
+              <div class="kpi-sub" id="kpi-ss-prec-sub">—</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Sample Size vs. Relative MDE Sensitivity Curve</div>
+            <div class="chart-wrap"><canvas id="chart-ss-curve"></canvas></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Method Breakdown</div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Criterion</th>
+                    <th class="num">nA (Control)</th>
+                    <th class="num">nB (Treatment)</th>
+                    <th class="num">Total Visitors</th>
+                    <th class="num">Est. Duration</th>
+                  </tr>
+                </thead>
+                <tbody id="ss-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: SEQUENTIAL TESTING (ANTI-PEEKING) ================= -->
+    <section id="seq-tab" class="tab-panel">
+      <h2 class="section-heading">Sequential Testing (Preventing Peeking Errors)</h2>
+      <p class="section-sub">Track interim peeks with Always-Valid mSPRT e-values, Lan-DeMets Group Sequential boundaries, and simulate why naive peeking inflates false positives.</p>
+
+      <div class="workspace-grid">
+        <aside class="card">
+          <div class="card-title">Sequential Design &amp; Peeking Simulator</div>
+          <div id="seq-error" class="error-msg"></div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Overall Alpha (%)</label>
+              <input type="number" id="seq-alpha" value="5" min="0.5" max="20" step="0.5" />
+            </div>
+            <div class="form-group">
+              <label>mSPRT Mixing tau</label>
+              <input type="number" id="seq-tau" value="0.015" min="0.001" max="0.5" step="0.002" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Alpha Spending</label>
+              <select id="seq-spending">
+                <option value="obf" selected>O'Brien-Fleming</option>
+                <option value="pocock">Pocock</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Planned Max Total N</label>
+              <input type="number" id="seq-max-n" value="10000" min="100" step="500" />
+            </div>
+          </div>
+
+          <div class="preset-row">
+            <button class="pill-btn" id="btn-seq-aa">Load A/A Peeking Trap</button>
+            <button class="pill-btn" id="btn-seq-ab">Load True Lift Stream</button>
+            <button class="pill-btn" id="btn-seq-add-row">+ Add Peek</button>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+
+          <div class="card-title" style="margin-bottom:8px;">Monte Carlo Peeking Error Lab</div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>True pA (%)</label>
+              <input type="number" id="sim-pa" value="5.0" min="0.5" max="95" step="0.5" />
+            </div>
+            <div class="form-group">
+              <label>True pB (%)</label>
+              <input type="number" id="sim-pb" value="5.0" min="0.5" max="95" step="0.5" />
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Peeks per Run</label>
+              <input type="number" id="sim-peeks" value="12" min="2" max="25" step="1" />
+            </div>
+            <div class="form-group">
+              <label>Experiments (Runs)</label>
+              <input type="number" id="sim-runs" value="400" min="50" max="1000" step="50" />
+            </div>
+          </div>
+          <button class="primary-btn" id="btn-run-peek-sim">Run Peeking Error Simulation</button>
+        </aside>
+
+        <div>
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">mSPRT Always-Valid p</div>
+              <div class="kpi-value" id="kpi-seq-avp">—</div>
+              <div class="kpi-sub" id="kpi-seq-e">Max E-value: —</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Group Sequential Verdict</div>
+              <div class="kpi-value" id="kpi-seq-gs">—</div>
+              <div class="kpi-sub" id="kpi-seq-gs-sub">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Naive Peeking Status</div>
+              <div class="kpi-value" id="kpi-seq-naive">—</div>
+              <div class="kpi-sub">Unadjusted Z-test</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Always-Valid 95% CI</div>
+              <div class="kpi-value" id="kpi-seq-ci" style="font-size:16px;">—</div>
+              <div class="kpi-sub" id="kpi-seq-bayes">Bayes P(B&gt;A): —</div>
+            </div>
+          </div>
+
+          <div class="charts-grid-2">
+            <div class="card">
+              <div class="card-title">Z-Statistic vs. Sequential Boundaries</div>
+              <div class="chart-wrap"><canvas id="chart-seq-bounds"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-title"><span>Peeking Error Rate (<span id="sim-mode-tag">A/A Null</span>)</span></div>
+              <div class="chart-wrap"><canvas id="chart-seq-sim"></canvas></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Interim Checkpoints (Editable Cumulative Counts)</span>
+              <span class="form-hint" id="sim-rates-summary">Sim summary: —</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Peek</th>
+                    <th class="num">nA</th>
+                    <th class="num">cA</th>
+                    <th class="num">nB</th>
+                    <th class="num">cB</th>
+                    <th class="num">Z-stat</th>
+                    <th class="num">GS Bound</th>
+                    <th class="num">Naive p</th>
+                    <th class="num">Always-Valid p</th>
+                    <th>Decision</th>
+                  </tr>
+                </thead>
+                <tbody id="seq-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: MULTI-ARMED BANDIT ================= -->
+    <section id="bandit-tab" class="tab-panel">
+      <h2 class="section-heading">Multi-Armed Bandit Simulator</h2>
+      <p class="section-sub">Adaptive traffic allocation with Thompson Sampling, Bayes-UCB, UCB1, and Epsilon-Greedy vs. Fixed Equal A/B/n split.</p>
+
+      <div class="workspace-grid">
+        <aside class="card">
+          <div class="card-title">Bandit Configuration</div>
+          <div id="mab-error" class="error-msg"></div>
+
+          <div class="form-group">
+            <label>Primary Algorithm</label>
+            <select id="mab-algo">
+              <option value="thompson" selected>Thompson Sampling (Beta-Bernoulli)</option>
+              <option value="bayes_ucb">Bayes-UCB (Posterior Quantile)</option>
+              <option value="ucb1">UCB1 (Frequentist Confidence Bound)</option>
+              <option value="eps_greedy">Epsilon-Greedy (Decaying)</option>
+            </select>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Horizon (Visitors)</label>
+              <input type="number" id="mab-horizon" value="6000" min="100" max="50000" step="500" />
+            </div>
+            <div class="form-group">
+              <label>Batch Update Size</label>
+              <input type="number" id="mab-batch" value="15" min="1" max="500" step="5" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Monte Carlo Runs</label>
+              <input type="number" id="mab-runs" value="40" min="1" max="200" step="5" />
+            </div>
+            <div class="form-group">
+              <label>Prior Beta(a, b)</label>
+              <div class="form-row-2">
+                <input type="number" id="mab-pa" value="1" min="0.1" step="0.5" />
+                <input type="number" id="mab-pb" value="1" min="0.1" step="0.5" />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label style="justify-content:flex-start;gap:8px;cursor:pointer;">
+              <input type="checkbox" id="mab-compare-all" checked style="width:auto;" />
+              <span>Benchmark all algorithms on regret chart</span>
+            </label>
+          </div>
+
+          <div class="card-title" style="margin-top:12px;">
+            <span>Arms &amp; True Conversion Rates (%)</span>
+            <button class="pill-btn" id="btn-mab-add-arm">+ Arm</button>
+          </div>
+          <div id="mab-arms-list"></div>
+
+          <button class="primary-btn" id="btn-run-mab" style="margin-top:8px;">Run Bandit Simulation</button>
+        </aside>
+
+        <div>
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Cumulative Regret</div>
+              <div class="kpi-value" id="kpi-mab-regret">—</div>
+              <div class="kpi-sub" id="kpi-mab-regret-sub">vs Fixed A/B: —</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Conversions Captured</div>
+              <div class="kpi-value" id="kpi-mab-conv">—</div>
+              <div class="kpi-sub" id="kpi-mab-extra">Extra vs A/B: —</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Best Arm Traffic Share</div>
+              <div class="kpi-value" id="kpi-mab-opt">—</div>
+              <div class="kpi-sub" id="kpi-mab-opt-name">Optimal arm: —</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Fixed A/B Regret</div>
+              <div class="kpi-value" id="kpi-mab-base-regret">—</div>
+              <div class="kpi-sub">Equal split baseline</div>
+            </div>
+          </div>
+
+          <div class="charts-grid-2">
+            <div class="card">
+              <div class="card-title">Cumulative Regret Over Time (Lower is Better)</div>
+              <div class="chart-wrap"><canvas id="chart-mab-regret"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-title">Adaptive Traffic Share by Arm</div>
+              <div class="chart-wrap"><canvas id="chart-mab-alloc"></canvas></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Final Arm Estimates &amp; Traffic Allocation</div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Arm</th>
+                    <th class="num">True Rate</th>
+                    <th class="num">Avg Pulls</th>
+                    <th class="num">Traffic Share</th>
+                    <th class="num">Posterior Mean</th>
+                    <th class="num">95% CrI</th>
+                    <th class="num">P(Best)</th>
+                  </tr>
+                </thead>
+                <tbody id="mab-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script defer src="src/math.js?v=2"></script>
+  <script defer src="src/bayesian.js?v=2"></script>
+  <script defer src="src/sampleSize.js?v=2"></script>
+  <script defer src="src/sequential.js?v=2"></script>
+  <script defer src="src/bandit.js?v=2"></script>
+  <script defer src="src/charts.js?v=2"></script>
+  <script defer src="src/app.js?v=2"></script>
+</body>
+</html>

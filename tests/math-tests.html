@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Bayesian A/B Calculator — Math Verification Suite</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; background: #f8fafc; color: #0f172a; }
+    h1 { font-size: 22px; margin-bottom: 6px; }
+    #test-summary { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+    ul { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px 28px; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Bayesian A/B Math Verification Suite</h1>
+  <div id="test-summary">Running tests...</div>
+  <ul id="test-list"></ul>
+
+  <script defer src="../src/math.js?v=2"></script>
+  <script defer src="../src/bayesian.js?v=2"></script>
+  <script defer src="../src/sampleSize.js?v=2"></script>
+  <script defer src="../src/sequential.js?v=2"></script>
+  <script defer src="../src/bandit.js?v=2"></script>
+  <script defer src="test-suite.js?v=2"></script>
+</body>
+</html>
