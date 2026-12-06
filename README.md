@@ -1,27 +1,94 @@
-# Bayesian A/B Calculator
+# 📊 Bayesian A/B Calculator
 
-A zero-dependency web application implementing pure mathematical engines for **Bayesian A/B Testing**, **Sample Size Estimation**, **Anti-Peeking Sequential Testing**, and **Multi-Armed Bandit Simulations**.
+A lightweight, zero-dependency, browser-based web application for planning, running, and analyzing A/B tests using **Bayesian statistics**. 
 
-## Features
+Unlike traditional frequentist calculators that rely on confusing *p-values* and rigid sample sizes, this tool provides intuitive, actionable probabilities—such as the exact likelihood that Variant B outperforms Variant A, expected uplift, and risk of choosing the wrong variant.
 
-1. **Bayesian A/B Hypothesis Calculator** ([src/bayesian.js](src/bayesian.js))
-   - **Conversion Rate (Beta-Binomial)**: Conjugate Beta posteriors with exact 1D adaptive Gauss-Legendre numerical integration for $P(B > A)$, Expected Loss $\mathcal{L}(A), \mathcal{L}(B)$, ROPE decomposition, exact Credible Intervals for $p_B - p_A$ and relative lift, and closed-form Bayes Factor $BF_{10}$.
-   - **Continuous / Revenue (Student-t)**: Exact Student-t marginal posteriors with Welch-approximated Bayes Factor, ROPE, and Expected Loss.
-2. **Sample Size & Assurance Estimation** ([src/sampleSize.js](src/sampleSize.js))
-   - Compares **Bayesian Assurance**, **Bayesian Expected Loss target**, **Bayesian Credible Interval Precision**, and **Frequentist Two-Proportion Power** with unequal allocation support, test duration estimates, and MDE sensitivity curves.
-3. **Sequential Testing (Anti-Peeking)** ([src/sequential.js](src/sequential.js))
-   - **mSPRT (Mixture Sequential Probability Ratio Test)**: Always-valid e-values, always-valid $p$-values, and always-valid confidence sequences immune to continuous peeking.
-   - **Group Sequential Boundaries**: Exact Lan-DeMets **O'Brien-Fleming** and **Pocock** $z$-boundaries solved via recursive numerical integration.
-   - **Monte Carlo Peeking Error Lab**: Simulates A/A or A/B streams to demonstrate Type I error inflation under naive peeking versus mSPRT and Group Sequential control.
-4. **Multi-Armed Bandit Simulations** ([src/bandit.js](src/bandit.js))
-   - Interactive $K$-arm simulations supporting **Thompson Sampling**, **Bayes-UCB**, **UCB1**, and **Epsilon-Greedy**, benchmarked against a **Fixed Equal A/B/n** baseline with cumulative regret and traffic allocation curves.
+---
 
-## Running Locally
+## ✨ Features
 
-Open [index.html](index.html) directly in any modern browser, or serve over HTTP with Python:
+* **Bayesian A/B Analysis (`src/bayesian.js`):** Calculate the exact probability that Variant B beats Variant A, expected lift, and credible intervals using Beta-Binomial conjugate priors.
+* **Sample Size & Duration Planner (`src/sampleSize.js`):** Estimate the required traffic and test duration before launching an experiment based on your baseline conversion rate and minimum detectable effect.
+* **Multi-Armed Bandit Allocator (`src/bandit.js`):** Dynamically shift traffic toward winning variations in real time (Thompson Sampling) to minimize lost conversions while testing.
+* **Sequential Testing & Early Stopping (`src/sequential.js`):** Monitor live experiments safely and determine when to stop early without falling into traditional "peeking" pitfalls.
+* **Interactive Visualizations (`src/charts.js`):** Render posterior probability distributions and conversion curves to visually compare variation overlap and confidence.
+* **Built-in Math Verification (`tests/`):** Includes an in-browser unit test suite to verify the accuracy of all statistical distributions and mathematical functions.
+* **Zero Setup Required:** Built entirely with vanilla HTML, CSS, and JavaScript—no Node.js, bundlers, or backend servers needed.
 
-```bash
-python -m http.server 8000
+---
+
+## 📁 Project Structure
+
+```text
+Bayesian AB Calculator/
+├── index.html              # Main application interface
+├── styles.css              # Styling and responsive layout
+├── README.md               # Project documentation
+├── src/
+│   ├── app.js              # UI controller and event handling
+│   ├── bayesian.js         # Core Bayesian A/B test calculations
+│   ├── bandit.js           # Multi-Armed Bandit traffic allocation logic
+│   ├── sequential.js       # Sequential testing & early stopping rules
+│   ├── sampleSize.js       # Pre-test sample size & power estimation
+│   ├── charts.js           # Data visualization and probability plotting
+│   └── math.js             # Statistical distributions & helper functions
+└── tests/
+    ├── math-tests.html     # Browser runner for mathematical unit tests
+    └── test-suite.js       # Automated test cases for math & stats accuracy
 ```
 
-Then visit `http://localhost:8000` (and `http://localhost:8000/tests/math-tests.html` to run the in-browser math test suite).
+---
+
+## 🚀 Getting Started
+
+Because this project uses pure client-side web technologies, getting started takes seconds:
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/your-username/bayesian-ab-calculator.git
+   cd bayesian-ab-calculator
+   ```
+
+2. **Run the application:**
+   * **Option A (Direct):** Double-click `index.html` to open it directly in any modern web browser.
+   * **Option B (Local Server):** Serve the folder using Python or VS Code Live Server for the best experience:
+     ```bash
+     python3 -m http.server 8000
+     ```
+     Then navigate to `http://localhost:8000` in your browser.
+
+---
+
+## 🧪 Running Tests
+
+To verify that all underlying statistical functions (Beta distributions, gamma functions, credible intervals, etc.) are working accurately:
+
+1. Open `tests/math-tests.html` in your web browser.
+2. View the test output directly on the page to confirm all assertions pass.
+
+---
+
+## 💡 Use Cases
+
+* **Conversion Rate Optimization (CRO):** Compare landing pages, checkout flows, and call-to-action buttons.
+* **Marketing & Growth:** Evaluate email subject lines, ad creatives, and promotional offers.
+* **Product Management:** Measure user engagement on new feature rollouts or UI changes.
+
+---
+
+## 🤝 Contributing
+
+Contributions, issues, and feature requests are welcome! Feel free to fork the repository and submit a pull request.
+
+1. Fork the project
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+---
+
+## 📄 License
+
+This project is open-source and available under the [MIT License](LICENSE).
