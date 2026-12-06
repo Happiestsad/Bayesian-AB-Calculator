@@ -1,5 +1,7 @@
 # 📊 Bayesian A/B Calculator
 
+🌐 **Live Demo:** [View Website](https://happiestsad.github.io/Bayesian-AB-Calculator/)
+
 A lightweight, zero-dependency, browser-based web application for planning, running, and analyzing A/B tests using **Bayesian statistics**. 
 
 Unlike traditional frequentist calculators that rely on confusing *p-values* and rigid sample sizes, this tool provides intuitive, actionable probabilities—such as the exact likelihood that Variant B outperforms Variant A, expected uplift, and risk of choosing the wrong variant.
