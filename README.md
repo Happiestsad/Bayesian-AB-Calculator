@@ -88,6 +88,12 @@ Contributions, issues, and feature requests are welcome! Feel free to fork the r
 5. Open a Pull Request
 
 ---
+<div style="display:flex; gap:10px; flex-wrap:wrap;">
+  <img src="assets/1.png" alt="Home Screen" width="400"/>
+  <img src="assets/2.png" alt="Home Screen" width="400"/>
+  <img src="assets/3.png" alt="Home Screen" width="400"/>
+  <img src="assets/4.png" alt="Home Screen" width="400"/>
+</div>
 
 ## 📄 License
 
